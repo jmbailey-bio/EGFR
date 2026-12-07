@@ -9,6 +9,7 @@ authors:
     email: "jacob.michael.bailey@gmail.com"
 date-released: 2026-12-06
 version: "1.0.0"
+doi: "10.5281/zenodo.24917403"
 url: "https://github.com/jmbailey-bio/EGFR"
 repository-code: "https://github.com/jmbailey-bio/EGFR"
 license: "MIT"

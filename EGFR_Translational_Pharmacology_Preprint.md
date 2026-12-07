@@ -5,6 +5,7 @@
 **Target:** Epidermal Growth Factor Receptor (`EGFR`, `ENSG00000146648`, UniProt `P00533`)  
 **Primary Indications:** `EGFR`-Mutant Non-Small Cell Lung Cancer (NSCLC), Head and Neck Squamous Cell Carcinoma (HNSCC), Diffuse Glioma / Glioblastoma  
 **Date:** December 6, 2026  
+**Preprint DOI:** [10.5281/zenodo.24917403](https://doi.org/10.5281/zenodo.24917403)  
 **Preprint Repository:** [https://github.com/jmbailey-bio/EGFR](https://github.com/jmbailey-bio/EGFR)  
 **Study Type:** Retrospective Computational Literature, Public Functional Genomics, Post-Marketing Pharmacovigilance, and Structure-Guided *In Silico* Medicinal Chemistry Audit (Non-Clinical Research)
 

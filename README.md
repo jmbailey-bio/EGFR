@@ -5,6 +5,7 @@
 **Oncogenic `EGFR` Across NSCLC, HNSCC, and Glioma: Multi-Cohort Transcriptomic Benchmarking, Orthogonal MARIPOSA vs. Osimertinib FAERS Pharmacovigilance, and 1.11–2.84 Å Structure-Guided C797S-Overcoming PROTAC Blueprints**
 
 **Author:** Jacob M. Bailey (`Independent Researcher`) — [ORCID 0009-0000-6433-5772](https://orcid.org/0009-0000-6433-5772)  
+**Preprint DOI:** [10.5281/zenodo.24917403](https://doi.org/10.5281/zenodo.24917403)  
 **Preprint PDF:** [EGFR_Translational_Pharmacology_Preprint.pdf](EGFR_Translational_Pharmacology_Preprint.pdf)  
 **Preprint Markdown:** [EGFR_Translational_Pharmacology_Preprint.md](EGFR_Translational_Pharmacology_Preprint.md)
 
