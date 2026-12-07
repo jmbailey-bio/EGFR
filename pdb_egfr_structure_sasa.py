@@ -321,6 +321,19 @@ def main():
         w.writeheader()
         w.writerows(lysine_rows)
 
+    # Fetch & cross-check reversible propionamide osimertinib structure 9BY4 (Q6K) used as PROTAC-6 exit reference
+    cif_9by4 = download_cif("9BY4")
+    prot_9by4, lig_9by4 = parse_cif_complex(cif_9by4, "Q6K", "A", (), "A", "1302")
+    comp_9by4 = [(a[5], VDW.get(a[4], 1.70) + PROBE) for a in prot_9by4] + [(x, VDW.get(e, 1.70) + PROBE) for _, e, x in lig_9by4]
+    lig_pool_9by4 = [(x, VDW.get(e, 1.70) + PROBE) for _, e, x in lig_9by4]
+    c26_idx = next(i for i, a in enumerate(lig_9by4) if a[0] == "C26")
+    _, c26_el, c26_xyz = lig_9by4[c26_idx]
+    c26_sc = sasa_atom(c26_xyz, c26_el, comp_9by4, len(prot_9by4) + c26_idx)
+    c26_fr = sasa_atom(c26_xyz, c26_el, lig_pool_9by4, c26_idx)
+    c26_pct = 100.0 * c26_sc / c26_fr if c26_fr > 0 else 0.0
+    c26_clear, c26_stat = outward_steric_clearance(c26_xyz, lig_9by4, prot_9by4)
+    print(f"9BY4 (2.31A | WT/Propionamide Ctrl | Q6K  ) | exit C26={c26_sc:5.2f}A^2 ({c26_pct:5.1f}% free) | out={c26_clear:.2f}A({c26_stat})")
+
     print(f"\nWrote {out_sum} ({len(summary_rows)} structures) and {out_lys} ({len(lysine_rows)} lysine records)")
 
 

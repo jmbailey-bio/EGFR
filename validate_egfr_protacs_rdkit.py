@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 from rdkit import Chem
-from rdkit.Chem import Crippen, Descriptors, Draw, rdCoordGen, rdDepictor, rdMolDescriptors
+from rdkit.Chem import Crippen, Descriptors, Draw, inchi, rdCoordGen, rdDepictor, rdMolDescriptors
 
 BASE_DIR = Path(__file__).resolve().parent
 FIG_DIR = BASE_DIR / "figures"
@@ -66,8 +66,8 @@ def assert_crbn_recruiter(mol: Chem.Mol) -> None:
     assert_exact_substruct_bond_orders(mol, CRBN_PIP_REF, "CRBN C5-piperazine lenalidomide recruiter", use_chirality=False)
 
 
-def verify_reference_warhead(mol: Chem.Mol, name: str, expected_smi: str) -> None:
-    """Verify exact atom count, bond-order, aromaticity, chirality, and zero-hemiaminal integrity of a reference warhead."""
+def verify_reference_warhead(mol: Chem.Mol, name: str, expected_smi: str, expected_inchikey: str | None = None) -> None:
+    """Verify exact atom count, bond-order, aromaticity, chirality, InChIKey, and zero-hemiaminal integrity of a reference warhead."""
     assert not mol.GetSubstructMatches(LABILE_HEMIAMINAL_ACETAL_SMARTS), f"Labile group in ref {name}"
     ref_mol = Chem.MolFromSmiles(expected_smi)
     assert ref_mol is not None, f"Failed to parse expected reference SMILES for {name}"
@@ -78,8 +78,18 @@ def verify_reference_warhead(mol: Chem.Mol, name: str, expected_smi: str) -> Non
     can_got = Chem.MolToSmiles(mol, isomericSmiles=True, canonical=True)
     can_exp = Chem.MolToSmiles(ref_mol, isomericSmiles=True, canonical=True)
     assert can_got == can_exp, f"Reference canonical isomeric SMILES mismatch for {name}: {can_got} != {can_exp}"
+    if expected_inchikey is not None:
+        ik_got = inchi.MolToInchiKey(mol)
+        assert ik_got == expected_inchikey, f"Reference InChIKey mismatch for {name}: {ik_got} != {expected_inchikey}"
 
-# Verify exact CIP (S,R,S) assignment on VHL_SRS_REF programmatically
+# Independent canonical reference SMILES & InChIKeys (decoupled from CANDIDATES so accidental edits cannot self-validate)
+EXPECTED_REFERENCE_SPECS = {
+    "Osimertinib (Ref, 6JX0)":    ("C=CC(=O)Nc1cc(Nc2nccc(-c3cn(C)c4ccccc34)n2)c(OC)cc1N(C)CCN(C)C", "DUYJMQONPNNFPI-UHFFFAOYSA-N"),
+    "Lazertinib (Ref, 7UKW)":     ("C=CC(=O)Nc1cc(Nc2nccc(-n3cc(CN(C)C)c(-c4ccccc4)n3)n2)c(OC)cc1N1CCOCC1", "RRMJMHOQSALEJJ-UHFFFAOYSA-N"),
+    "JBJ-04-125-02 (Ref, 6DUK)":  ("O=C(Nc1nccs1)[C@@H](c1cc(F)ccc1O)N1Cc2ccc(-c3ccc(N4CCNCC4)cc3)cc2C1=O", "VHQVOTINPRYDAO-AREMUKBSSA-N"),
+    "BLU-945 Cpd 24 (Ref, 8D76)": ("CC(C)c1cnc(N2CC(CS(C)(=O)=O)C2)c2cnc(Nc3ccnc(N4CC[C@@H](O)[C@@](C)(F)C4)n3)cc12", "KBRHRZPPQDIMOA-RLWLMLJZSA-N"),
+    "AUR-3418 (Ref, 9D3V)":       ("COC1CCN(c2nccc(Nc3cc4n(C(C)C)c(C)cn4n3)n2)CC1", "ZZKCZHHGEXPUGC-UHFFFAOYSA-N"),
+}
 def assert_vhl_srs_cip(mol: Chem.Mol) -> None:
     """Assert exact (S,R,S) CIP configuration on the VHL VH032 recruiter (t-Leu S, Hyp-C4 R, Hyp-C2 S)."""
     matches = mol.GetSubstructMatches(VHL_SRS_REF, useChirality=True)
@@ -546,7 +556,8 @@ def main():
         if ref_pdb is not None:
             verified_exit = verify_protac_exit_standalone(mol, ref_pdb, ref_ccd, exp_exit, e3, check_cif=True)
         else:
-            verify_reference_warhead(mol, name, smi)
+            exp_smi, exp_ik = EXPECTED_REFERENCE_SPECS[name]
+            verify_reference_warhead(mol, name, exp_smi, exp_ik)
 
         mw = round(Descriptors.MolWt(mol), 2)
         exact_mw = round(Descriptors.ExactMolWt(mol), 2)

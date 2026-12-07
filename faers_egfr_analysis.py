@@ -184,8 +184,10 @@ QTC_DRUG_NAMES = (
 NON_CLASS3_QTC_NAMES = tuple(q for q in QTC_DRUG_NAMES if q not in CLASS3_ANTIARRHYTHMIC_NAMES)
 PLATINUM_PEM_NAMES = ("carboplatin", "cisplatin", "pemetrexed")
 ANTICOAG_NAMES = (
-    "apixaban", "rivaroxaban", "edoxaban", "dabigatran",
-    "enoxaparin", "dalteparin", "tinzaparin", "heparin", "warfarin", "fondaparinux",
+    "apixaban", "eliquis", "rivaroxaban", "xarelto", "edoxaban", "savaysa", "lixiana",
+    "dabigatran", "pradaxa", "enoxaparin", "lovenox", "clexane", "klexane",
+    "dalteparin", "fragmin", "tinzaparin", "innohep", "heparin",
+    "warfarin", "coumadin", "fondaparinux", "arixtra",
 )
 
 COUNT_CACHE_PATH = CACHE_DIR / "counts_cache.json"
@@ -1051,7 +1053,7 @@ def main():
     print("\n--- Strictly Disjoint Patient-Deduplicated Entry-Suspect Arms ---")
     print(f"  MARIPOSA Ami+Laz (All suspect, no Osi):               n={len(ami_laz_all)} (NSCLC-entry n={len(ami_laz_nsclc)})")
     print(f"  Amivantamab (no Laz, no Osi):                         n={len(ami_nolaz_all)} (NSCLC-entry n={len(ami_nolaz_nsclc)}; incl. {len(ami_nolaz_nsclc)-len(ami_strict_mono_nsclc)} platinum/pemetrexed)")
-    print(f"  Amivantamab Strict Mono (no Laz, no Plat/Pem):        n={len(ami_strict_mono_all)} (NSCLC-entry n={len(ami_strict_mono_nsclc)})")
+    print(f"  Amivantamab (no Laz, no Plat/Pem):                    n={len(ami_strict_mono_all)} (NSCLC-entry n={len(ami_strict_mono_nsclc)})")
     print(f"  Osimertinib NSCLC (Pure, no Ami/Laz):                 n={len(osi_nsclc_pure)} (Osi+IO n={len(osi_nsclc_io)}, Osi+QTc n={len(osi_nsclc_qtc)} [ClassIII n={len(osi_nsclc_qtc_c3)}, Non-ClassIII n={len(osi_nsclc_qtc_nonc3)}])")
     print(f"  Osimertinib + IO (All-indication suspect):            n={len(osi_io_all_pts)}")
 
@@ -1085,6 +1087,7 @@ def main():
             "ci95_lo": lo,
             "ci95_hi": hi,
             "fisher_p": f"{pval:.3e}",
+            "_raw_fisher_p": pval,
             "fdr_q": "",
             "haldane_corr": corr,
             "death_pct": da,
@@ -1105,11 +1108,11 @@ def main():
     for ae in ("Cardiomyopathy_HF_LVEF", "QTc_TdP_Arrhythmia", "ILD_Pneumonitis", "Infusion_Admin_Reaction", "Venous_Thromboembolism", "Dermatologic_Paronychia"):
         run_disjoint_test("Patient_Dedup_Disjoint_DDI", "NSCLC_Entry", "Osimertinib vs Amivantamab (no Laz, NSCLC)", osi_nsclc_pure, ami_nolaz_nsclc, ae, "Disjoint pure NSCLC Osimertinib vs pure NSCLC Amivantamab without Lazertinib")
 
-    # 3. Sensitivity 1: Strict Chemo-Excluded Amivantamab Monotherapy (no Lazertinib, no Platinum/Pemetrexed)
+    # 3. Sensitivity 1: Platinum/Pemetrexed-Excluded Amivantamab (no Lazertinib, no Carboplatin/Cisplatin/Pemetrexed)
     for ae in ("Cardiomyopathy_HF_LVEF", "QTc_TdP_Arrhythmia", "Venous_Thromboembolism", "Infusion_Admin_Reaction", "Dermatologic_Paronychia", "ILD_Pneumonitis"):
-        run_disjoint_test("Patient_Dedup_Disjoint_DDI", "Sens_NoChemo", "Osimertinib vs Ami Strict Mono (NSCLC, no Chemo)", osi_nsclc_pure, ami_strict_mono_nsclc, ae, "Sensitivity 1: excludes platinum/pemetrexed (n=474) from NSCLC Amivantamab comparator")
-        run_disjoint_test("Patient_Dedup_Disjoint_DDI", "Sens_NoChemo", "Ami+Laz vs Ami Strict Mono (All, no Chemo)", ami_laz_all, ami_strict_mono_all, ae, "Sensitivity 1: excludes platinum/pemetrexed (n=875) from All-Suspect Amivantamab comparator")
-        run_disjoint_test("Patient_Dedup_Disjoint_DDI", "Sens_NoChemo", "Ami+Laz vs Ami Strict Mono (NSCLC, no Chemo)", ami_laz_nsclc, ami_strict_mono_nsclc, ae, "Sensitivity 1: NSCLC-entry MARIPOSA Ami+Laz vs strict chemo-excluded Amivantamab monotherapy")
+        run_disjoint_test("Patient_Dedup_Disjoint_DDI", "Sens_NoPlatPem", "Osimertinib vs Ami (no Laz, no Plat/Pem, NSCLC)", osi_nsclc_pure, ami_strict_mono_nsclc, ae, "Sensitivity 1: excludes carboplatin/cisplatin/pemetrexed (n=474) from NSCLC Amivantamab (no Laz) comparator")
+        run_disjoint_test("Patient_Dedup_Disjoint_DDI", "Sens_NoPlatPem", "Ami+Laz vs Ami (no Laz, no Plat/Pem, All)", ami_laz_all, ami_strict_mono_all, ae, "Sensitivity 1: excludes carboplatin/cisplatin/pemetrexed (n=875) from All-Suspect Amivantamab (no Laz) comparator")
+        run_disjoint_test("Patient_Dedup_Disjoint_DDI", "Sens_NoPlatPem", "Ami+Laz vs Ami (no Laz, no Plat/Pem, NSCLC)", ami_laz_nsclc, ami_strict_mono_nsclc, ae, "Sensitivity 1: NSCLC-entry MARIPOSA Ami+Laz vs platinum/pemetrexed-excluded Amivantamab (no Laz)")
 
     # 4. Within-Osimertinib DDIs: Osi + IO and Osi + QTc co-drugs (+ Sensitivity 2: Non-Class-III QTc)
     for ae in ("ILD_Pneumonitis", "Hepatotoxicity_DILI", "Cardiomyopathy_HF_LVEF"):
@@ -1136,7 +1139,7 @@ def main():
             ac_vte_unk += 1
     ac_or, ac_uncorr, ac_lo, ac_hi, ac_p, ac_corr = fisher_or_ci(ac_vte, len(ami_laz_vte) - ac_vte, ac_novte, len(ami_laz_novte) - ac_novte)
     print(f"\n--- MARIPOSA Ami+Laz Anticoagulant Co-Reporting Breakdown (Sensitivity 3) ---")
-    print(f"  VTE cases with anticoagulant listed:     {ac_vte}/{len(ami_laz_vte)} ({100*ac_vte/max(1,len(ami_laz_vte)):.1f}%): prophylaxis={ac_vte_proph}, post-event treatment={ac_vte_treat}, unknown={ac_vte_unk}")
+    print(f"  VTE cases with anticoagulant listed:     {ac_vte}/{len(ami_laz_vte)} ({100*ac_vte/max(1,len(ami_laz_vte)):.1f}%): prophylaxis={ac_vte_proph}, thrombosis_indication_undated={ac_vte_treat}, unknown={ac_vte_unk}")
     print(f"  Non-VTE cases with anticoagulant listed: {ac_novte}/{len(ami_laz_novte)} ({100*ac_novte/max(1,len(ami_laz_novte)):.1f}%) | Fisher OR={ac_or:.2f} ({ac_lo:.2f}-{ac_hi:.2f}), p={ac_p:.3f}")
     csv_rows.append({
         "analysis_layer": "MARIPOSA_Anticoag_Sensitivity",
@@ -1158,7 +1161,7 @@ def main():
         "haldane_corr": ac_corr,
         "death_pct": "",
         "hosp_pct": "",
-        "notes": f"Breakdown of {ac_vte}/{len(ami_laz_vte)} VTE+AC cases: {ac_vte_proph} documented prophylaxis, {ac_vte_treat} post-event treatment (Thrombosis/reverse causality), {ac_vte_unk} unknown indication",
+        "notes": f"Brand-normalized AC breakdown of {ac_vte}/{len(ami_laz_vte)} VTE+AC cases: {ac_vte_proph} documented prophylaxis, {ac_vte_treat} recorded thrombosis indication (sequence undated), {ac_vte_unk} unknown indication",
     })
 
     # 6. Per-Course Interval Timing Audit for Osimertinib + IO (ILD / Pneumonitis)
@@ -1230,11 +1233,13 @@ def main():
     if osi_io_close and osi_io_far:
         run_disjoint_test("Per_Course_IO_Timing", "Dated_Osi_IO", "Osi+IO (<=90d/Concurrent) vs Prior IO >90d", osi_io_close, osi_io_far, "ILD_Pneumonitis", "Strict per-course washout window test (<=90d or overlap vs >90d prior IO; non-significant)")
 
-    # Compute BH-FDR q-value across ALL Patient_Dedup_Disjoint_DDI Fisher tests
+    # Compute BH-FDR q-value across ALL Patient_Dedup_Disjoint_DDI Fisher tests using exact unrounded p-values
     ddi_indices = [i for i, r in enumerate(csv_rows) if r["analysis_layer"] == "Patient_Dedup_Disjoint_DDI" and r["fisher_p"] != ""]
-    ddi_qvals = bh_fdr([float(csv_rows[i]["fisher_p"]) for i in ddi_indices])
+    ddi_qvals = bh_fdr([float(csv_rows[i].get("_raw_fisher_p", csv_rows[i]["fisher_p"])) for i in ddi_indices])
     for idx, qv in zip(ddi_indices, ddi_qvals):
         csv_rows[idx]["fdr_q"] = f"{qv:.3e}"
+    for r in csv_rows:
+        r.pop("_raw_fisher_p", None)
 
     # 7. Duplicate Forensics Sensitivity Table (Naive Pre-Union-Find vs Patient-Deduplicated Post-Union-Find)
     print("\n=== DUPLICATE FORENSICS SENSITIVITY (PRE- vs POST-UNION-FIND DEDUPLICATION) ===")
