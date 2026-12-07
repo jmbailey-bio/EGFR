@@ -1,12 +1,12 @@
-# EGFR Verified AI Target-Triage (`ENSG00000146648`, UniProt `P00533`)
+# EGFR Translational Pharmacology (`ENSG00000146648`, UniProt `P00533`)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Multi-Modal Verified AI Target-Triage of Oncogenic `EGFR` Across NSCLC, HNSCC, and Glioma: Refuting Perturbation-Model Mitotic and Mitochondrial Hallucinations, Orthogonal MARIPOSA vs. Osimertinib FAERS Forensics, and 1.11–2.84 Å Structure-Guided C797S-Overcoming PROTAC Blueprints**
+**Oncogenic `EGFR` Across NSCLC, HNSCC, and Glioma: Multi-Cohort Transcriptomic Benchmarking, Orthogonal MARIPOSA vs. Osimertinib FAERS Pharmacovigilance, and 1.11–2.84 Å Structure-Guided C797S-Overcoming PROTAC Blueprints**
 
 **Author:** Jacob M. Bailey (`Independent Researcher`) — [ORCID 0009-0000-6433-5772](https://orcid.org/0009-0000-6433-5772)  
-**Preprint PDF:** [EGFR_Verified_AI_Target_Triage_Preprint.pdf](EGFR_Verified_AI_Target_Triage_Preprint.pdf)  
-**Preprint Markdown:** [EGFR_Verified_AI_Target_Triage_Preprint.md](EGFR_Verified_AI_Target_Triage_Preprint.md)
+**Preprint PDF:** [EGFR_Translational_Pharmacology_Preprint.pdf](EGFR_Translational_Pharmacology_Preprint.pdf)  
+**Preprint Markdown:** [EGFR_Translational_Pharmacology_Preprint.md](EGFR_Translational_Pharmacology_Preprint.md)
 
 ---
 
@@ -23,7 +23,7 @@
 
 | File | Description |
 |---|---|
-| `EGFR_Verified_AI_Target_Triage_Preprint.md` / `.pdf` | Publication-typeset preprint and Markdown source |
+| `EGFR_Translational_Pharmacology_Preprint.md` / `.pdf` | Publication-typeset preprint and Markdown source |
 | `cellgemma_egfr_predictions.json` | Tracked Phase 1 `CellGemma` perturbation outputs & Open Targets `26.09` metadata |
 | `depmap_egfr_analysis.py` → `depmap_egfr_codependencies.csv` | Open Targets `26.09` / DepMap `24Q4` Cellosaurus-curated CRISPR co-dependency & Mann–Whitney U pipeline |
 | `geo_egfr_audit.py` → `geo_egfr_audit_results.csv` | Six-cohort human bulk RNA-seq & programmatic `CellGemma` concordance pipeline |

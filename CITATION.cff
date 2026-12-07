@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this preprint, code, or datasets, please cite it as below."
-title: "Multi-Modal Verified AI Target-Triage of Oncogenic EGFR Across NSCLC, HNSCC, and Glioma: Refuting Perturbation-Model Mitotic and Mitochondrial Hallucinations, Orthogonal MARIPOSA vs. Osimertinib FAERS Forensics, and 1.11–2.84 Å Structure-Guided C797S-Overcoming PROTAC Blueprints"
+title: "Oncogenic EGFR Across NSCLC, HNSCC, and Glioma: Multi-Cohort Transcriptomic Benchmarking, Orthogonal MARIPOSA vs. Osimertinib FAERS Pharmacovigilance, and 1.11–2.84 Å Structure-Guided C797S-Overcoming PROTAC Blueprints"
 authors:
   - family-names: "Bailey"
     given-names: "Jacob M."

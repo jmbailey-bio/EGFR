@@ -1,4 +1,4 @@
-"""Generate 300-DPI publication figures (Figures 1-3) for the EGFR Verified AI Target-Triage preprint
+"""Generate 300-DPI publication figures (Figures 1-3) for the EGFR Translational Pharmacology preprint
 strictly from tracked CSV datasets (zero intermediate cache dependencies)."""
 
 import csv
