@@ -13,6 +13,7 @@ Computes BOTH per-contrast BH-FDR (q_value) AND global multi-contrast BH-FDR (q_
 
 import csv
 import gzip
+import json
 import math
 import urllib.request
 from pathlib import Path
@@ -23,6 +24,7 @@ from scipy.stats import ttest_ind, ttest_rel
 BASE_DIR = Path(__file__).resolve().parent
 CACHE_DIR = BASE_DIR / ".cache" / "geo"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
+CELLGEMMA_JSON = BASE_DIR / "cellgemma_egfr_predictions.json"
 
 AUDIT_GENES = [
     # Canonical EGFR/MAPK/proliferation shutdown (auditing osimertinib omission of DUSP6/ETV5/SPRY2/CCND1/MKI67)
@@ -357,6 +359,23 @@ def main():
     for r, qg in zip(all_rows, q_glob):
         r["q_value_global"] = float(qg)
 
+    # Programmatically load tracked CellGemma predictions & annotate directional concordance
+    assert CELLGEMMA_JSON.exists(), f"Missing tracked CellGemma predictions file: {CELLGEMMA_JSON}"
+    cg_data = json.loads(CELLGEMMA_JSON.read_text(encoding="utf-8"))
+    cg_runs = cg_data["cellgemma_runs"]
+    gene_up_runs: dict[str, list[str]] = {}
+    gene_dn_runs: dict[str, list[str]] = {}
+    for rname, robj in cg_runs.items():
+        for g in robj.get("key_up", []):
+            gene_up_runs.setdefault(g, []).append(rname)
+        for g in robj.get("key_down", []):
+            gene_dn_runs.setdefault(g, []).append(rname)
+
+    for r in all_rows:
+        g = r["gene"]
+        r["cellgemma_runs_up"] = ";".join(gene_up_runs.get(g, []))
+        r["cellgemma_runs_down"] = ";".join(gene_dn_runs.get(g, []))
+
     out_csv = BASE_DIR / "geo_egfr_audit_results.csv"
     with open(out_csv, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(all_rows[0].keys()))
@@ -366,13 +385,61 @@ def main():
     print(f"Loaded {sum(cohort_counts.values())} bulk RNA-seq profiles across 6 GEO cohorts: {cohort_counts}")
     print(f"Wrote {out_csv} ({len(all_rows)} gene-contrast tests; global BH-FDR computed across {len(all_rows)} tests)")
 
+    # Programmatic CellGemma directional concordance audit across benchmark contrasts
+    by_gc = {(r["gene"], r["contrast"]): r for r in all_rows}
+    run_benchmarks = [
+        ("osimertinib", ["PC9_Osi_36h", "HCC827_Osi_14d_DTP", "HCC4006_Osi_14d_DTP", "H1975_Osi_14d_DTP", "PC9_Osi_9d_DTP"]),
+        ("afatinib", ["HNSCC_Patient_Afatinib_14d", "CAL27_AfatinibR"]),
+        ("amivantamab", ["PC9_Osi_36h", "HCC827_Osi_14d_DTP", "HCC4006_Osi_14d_DTP", "H1975_Osi_14d_DTP", "HNSCC_Patient_Afatinib_14d"]),
+        ("EGFR_CRISPR_KO", ["PC9_Osi_36h", "HCC827_Osi_14d_DTP", "HCC4006_Osi_14d_DTP", "H1975_Osi_14d_DTP", "PC9_Osi_9d_DTP", "HNSCC_Patient_Afatinib_14d"]),
+        ("EGFR_PROTAC_degrader", ["PC9_Osi_36h", "HCC827_Osi_14d_DTP", "HCC4006_Osi_14d_DTP", "H1975_Osi_14d_DTP", "PC9_Osi_9d_DTP", "HNSCC_Patient_Afatinib_14d"]),
+    ]
+    print("\n=== PROGRAMMATIC CELLGEMMA DIRECTIONAL CONCORDANCE AUDIT (from cellgemma_egfr_predictions.json) ===")
+    for rname, c_list in run_benchmarks:
+        robj = cg_runs[rname]
+        pred_up = [g for g in robj["key_up"] if g in AUDIT_GENES]
+        pred_dn = [g for g in robj["key_down"] if g in AUDIT_GENES]
+        n_conc, n_inv, n_sig_conc, n_sig_inv = 0, 0, 0, 0
+        for g in pred_up:
+            for c in c_list:
+                rec = by_gc.get((g, c))
+                if not rec:
+                    continue
+                if rec["log2fc"] > 0:
+                    n_conc += 1
+                    if rec["q_value_global"] < 0.05:
+                        n_sig_conc += 1
+                elif rec["log2fc"] < 0:
+                    n_inv += 1
+                    if rec["q_value_global"] < 0.05:
+                        n_sig_inv += 1
+        for g in pred_dn:
+            for c in c_list:
+                rec = by_gc.get((g, c))
+                if not rec:
+                    continue
+                if rec["log2fc"] < 0:
+                    n_conc += 1
+                    if rec["q_value_global"] < 0.05:
+                        n_sig_conc += 1
+                elif rec["log2fc"] > 0:
+                    n_inv += 1
+                    if rec["q_value_global"] < 0.05:
+                        n_sig_inv += 1
+        tot_eval = n_conc + n_inv
+        tot_sig = n_sig_conc + n_sig_inv
+        print(
+            f"  {rname:22s} | assayed_pred={len(pred_up)}up/{len(pred_dn)}dn | "
+            f"all_dir={n_conc}/{tot_eval} ({100*n_conc/max(1,tot_eval):4.1f}%) concordant | "
+            f"global_FDR<0.05={n_sig_conc}/{tot_sig} ({100*n_sig_conc/max(1,tot_sig):4.1f}%) concordant, {n_sig_inv}/{tot_sig} inverted"
+        )
+
     # Print clean summary matrix across key contrasts
     key_contrasts = [
         "PC9_Osi_36h", "H1650_Osi_36h", "HCC827_Osi_14d_DTP", "HCC4006_Osi_14d_DTP",
         "H1975_Osi_14d_DTP", "PC9_Osi_9d_DTP", "HNSCC_Patient_Afatinib_14d",
         "HCC827_OsiR_Res", "CAL27_AfatinibR", "FaDu_AfatinibR",
     ]
-    by_gc = {(r["gene"], r["contrast"]): r for r in all_rows}
     print(f"\n{'Gene':9s} | " + " | ".join(f"{c[:9]:>9s}" for c in key_contrasts))
     for g in AUDIT_GENES:
         cells = []

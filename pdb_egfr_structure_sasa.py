@@ -1,11 +1,11 @@
-"""Experimental 3D EGFR (UniProt P00533) kinase & resistance-mutant atomic-contact, dimer partner
+"""Experimental 3D EGFR (UniProt P00533) kinase & resistance-mutant atomic-contact, biological-assembly
 coordinate-ablation, outward steric clearance, 160-point Fibonacci Shrake-Rupley SASA, and exposed
 surface lysine audit across 11 high-resolution human X-ray crystal structures (1.11-2.84 A).
 
 Covers WT, T790M, L858R/T790M, L858R/T790M/C797S triple-mutant, and D770_N771insNPG exon 20 insertion
-across covalent 3rd-gen TKIs (osimertinib, lazertinib), allosteric C797S-active inhibitors (EAI045,
-JBJ-04-125-02, 1.11 A KXY), 4th-gen reversible ATP-competitive inhibitors (BLU-945, 2025 AUR-3418,
-Dec 2025 A1E1C), and 2025 ex20ins covalent inhibitor (STX-721).
+across covalent 3rd-gen TKIs (osimertinib, lazertinib), allosteric C797S-active inhibitors (EAI001,
+JBJ-04-125-02, 1.11 A KXY), 4th-gen reversible ATP-competitive inhibitors (BLU-945 series compound 24,
+2025-released AUR-3418, Dec 2025 A1E1C), and 2025 ex20ins covalent inhibitor (STX-721).
 """
 
 import csv
@@ -148,19 +148,19 @@ def outward_steric_clearance(ex_xyz, lig, prot) -> tuple[float, str]:
 
 
 # Curated 11-entry human EGFR (P00533) X-ray crystal suite (1.11-2.84 A):
-# (pdb_id, res_A, rel_date, pmid, genotype, modality, lig_ccd, egfr_ch, partner_chs, partner_lbl, lig_ch, lig_seq, exit_atom, exit_moiety)
+# (pdb_id, res_A, rel_date, pmid, genotype, crystal_muts, assembly_note, modality, lig_ccd, egfr_ch, partner_chs, partner_lbl, lig_ch, lig_seq, exit_atom, exit_moiety)
 STRUCTURES = [
-    ("4ZAU", 2.80, "2015-11-11", "26522274", "WT",                     "3rd-Gen Covalent TKI",       "YY3",   "A", (),           "None",       "A", "1101", "C13", "Dimethylaminoethyl N-methyl (C13)"),
-    ("6JX0", 2.53, "2020-04-22", "32672461", "T790M",                  "3rd-Gen Covalent TKI",       "YY3",   "A", (),           "None",       "A", "1101", "C12", "Dimethylaminoethyl N-methyl (C12)"),
-    ("6LUD", 2.05, "2020-10-07", "32943545", "L858R/T790M/C797S",      "3rd-Gen Non-Covalent (CS)",  "YY3",   "A", (),           "None",       "A", "1101", "C28", "Aniline N-methyl exit (C28)"),
-    ("7UKW", 2.60, "2022-11-23", "36518696", "T790M/V948R",            "3rd-Gen Covalent (MARIPOSA)","ZRT",   "C", ("A", "B"),   "SymDimer",   "C", "1101", "C36", "Solvent-front morpholine C2 (C36)"),
-    ("5D41", 2.31, "2016-06-08", "27251290", "T790M/V948R",            "1st-Gen Allosteric (C797S)", "57N",   "A", ("B",),       "SymDimer",   "A", "1103", "C02", "Buried phenyl edge (C02; occluded)"),
-    ("6DUK", 2.20, "2019-06-05", "31092401", "T790M/V948R",            "2nd-Gen Allosteric (C797S)", "JBJ",   "D", ("C",),       "SymDimer",   "D", "1103", "N22", "Piperazine free NH (N22)"),
-    ("8A2D", 1.11, "2022-10-19", "36178776", "L858R/V948R",            "Next-Gen Allosteric (1.11A)","KXY",   "A", (),           "None",       "A", "1103", "O49", "Hydroxymethyl-piperidine OH (O49)"),
-    ("8D76", 2.40, "2022-07-27", "35838760", "L858R/T790M/V948R",      "4th-Gen Reversible (BLU945)","QFO",   "A", ("B",),       "SymDimer",   "A", "1504", "C11", "Azetidine-sulfone C2 (C11)"),
-    ("9D3V", 2.32, "2025-03-05", "39666597", "L858R/T790M/C797S",      "4th-Gen Reversible (2025)",  "A1A5V", "A", (),           "None",       "A", "1101", "C1",  "4-Methoxypiperidine O-methyl (C1)"),
-    ("9XU9", 2.84, "2025-12-24", "None",     "L858R/T790M/C797S",      "4th-Gen Reversible (2025)",  "A1E1C", "A", (),           "None",       "A", "1101", "C01", "N-Methylpiperazine methyl (C01)"),
-    ("9GL8", 1.63, "2025-05-14", "40465424", "D770_N771insNPG/V948R",  "Exon20ins Covalent (2025)",  "A1IMT", "A", (),           "None",       "A", "1105", "C26", "Dimethylaminocrotonamide Me (C26)"),
+    ("4ZAU", 2.80, "2015-11-11", "26522274", "WT",                    "None",                "Monomeric (A)",                       "3rd-Gen Covalent TKI",          "YY3",   "A", (),     "None",     "A", "1101", "C13", "Dimethylaminoethyl N-methyl (C13)"),
+    ("6JX0", 2.53, "2020-04-22", "32672461", "T790M",                 "None",                "Monomeric (A)",                       "3rd-Gen Covalent TKI",          "YY3",   "A", (),     "None",     "A", "1101", "C12", "Dimethylaminoethyl N-methyl (C12)"),
+    ("6LUD", 2.05, "2020-10-07", "32943545", "L858R/T790M/C797S",     "E865A/E866A/K867A",   "Monomeric (A)",                       "3rd-Gen Non-Covalent (CS)",     "YY3",   "A", (),     "None",     "A", "1101", "C28", "Aniline N-methyl exit (C28)"),
+    ("7UKW", 2.60, "2022-11-23", "36518696", "T790M/V948R",           "V948R",               "PISA Dimer Assembly 1 (A+C)",         "3rd-Gen Covalent (MARIPOSA)",   "ZRT",   "C", ("A",), "SymDimer", "C", "1101", "C36", "Solvent-front morpholine C2 (C36)"),
+    ("5D41", 2.31, "2016-06-08", "27251290", "T790M/V948R",           "V948R",               "PISA Dimer Assembly 1 (A+B)",         "1st-Gen Allosteric (EAI001)",   "57N",   "A", ("B",), "SymDimer", "A", "1103", "C02", "Buried phenyl edge (C02; occluded)"),
+    ("6DUK", 2.20, "2019-06-05", "31092401", "T790M/V948R",           "V948R",               "PISA Dimer Assembly 2 (C+D)",         "2nd-Gen Allosteric (JBJ0412502)","JBJ",  "D", ("C",), "SymDimer", "D", "1103", "N22", "Piperazine free NH (N22)"),
+    ("8A2D", 1.11, "2022-10-19", "36178776", "L858R/V948R",           "V948R",               "Monomeric (A)",                       "Next-Gen Allosteric (1.11A)",   "KXY",   "A", (),     "None",     "A", "1103", "O49", "Hydroxymethyl-piperidine OH (O49)"),
+    ("8D76", 2.40, "2022-07-27", "35838760", "L858R/T790M/V948R",     "V948R",               "Two Monomeric Assemblies (A; B pack)","4th-Gen Rev. (BLU-945 Cpd 24)", "QFO",   "A", (),     "None",     "A", "1504", "C11", "Azetidine-sulfone C2 (C11)"),
+    ("9D3V", 2.32, "2025-03-05", "39666597", "L858R/T790M/C797S",     "E865A/E866A/K867A",   "Monomeric (A)",                       "4th-Gen Rev. (AUR-3418, 2025)", "A1A5V", "A", (),     "None",     "A", "1101", "C1",  "4-Methoxypiperidine O-methyl (C1)"),
+    ("9XU9", 2.84, "2025-12-24", "None",     "L858R/T790M/C797S",     "None",                "Monomeric (A)",                       "4th-Gen Rev. (A1E1C, 5-NO2)",   "A1E1C", "A", (),     "None",     "A", "1101", "C01", "N-Methylpiperazine methyl (C01)"),
+    ("9GL8", 1.63, "2025-05-14", "40465424", "D770_N771insNPG/V948R", "V948R",               "Monomeric (A)",                       "Exon20ins Covalent (STX-721)",  "A1IMT", "A", (),     "None",     "A", "1105", "C26", "Dimethylaminocrotonamide Me (C26)"),
 ]
 
 # Key catalytic, gatekeeper, solvent-front, and resistance residues on canonical EGFR (P00533)
@@ -180,7 +180,7 @@ def main():
     summary_rows = []
     lysine_rows = []
 
-    for pid, res_a, rel_dt, pmid, geno, mod, ccd, egfr_ch, partner_chs, partner_lbl, lig_ch, lig_seq, exit_nm, exit_desc in STRUCTURES:
+    for pid, res_a, rel_dt, pmid, geno, crys_muts, assem_note, mod, ccd, egfr_ch, partner_chs, partner_lbl, lig_ch, lig_seq, exit_nm, exit_desc in STRUCTURES:
         cif_p = download_cif(pid)
         prot, lig = parse_cif_complex(cif_p, ccd, egfr_ch, partner_chs, lig_ch, lig_seq)
         assert lig, f"Ligand {ccd} not found in {pid} chain {lig_ch}:{lig_seq}"
@@ -272,6 +272,8 @@ def main():
             "release_date": rel_dt,
             "pubmed_id": pmid,
             "genotype": geno,
+            "engineered_crystal_muts": crys_muts,
+            "biological_assembly": assem_note,
             "modality": mod,
             "ligand_ccd": ccd,
             "egfr_chain": egfr_ch,

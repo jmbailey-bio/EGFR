@@ -1,0 +1,60 @@
+{
+  "target": "EGFR",
+  "ensembl_id": "ENSG00000146648",
+  "uniprot_id": "P00533",
+  "collected_date": "2026-12-06",
+  "open_targets": {
+    "platform_release": "26.09",
+    "id": "ENSG00000146648",
+    "approvedSymbol": "EGFR",
+    "approvedName": "epidermal growth factor receptor",
+    "constraint": {
+      "lof_oe": 0.4056,
+      "mis_oe": 0.8277
+    },
+    "top_diseases": [
+      {"id": "MONDO_0005233", "name": "non-small cell lung carcinoma", "score": 0.8503},
+      {"id": "MONDO_0005061", "name": "lung adenocarcinoma", "score": 0.7745},
+      {"id": "MONDO_0010150", "name": "head and neck squamous cell carcinoma", "score": 0.7252},
+      {"id": "MONDO_0018177", "name": "glioblastoma", "score": 0.6650}
+    ],
+    "tractability_summary": "Approved small molecule (osimertinib, lazertinib, afatinib, erlotinib, gefitinib, dacomitinib, sunvozertinib) and approved monoclonal/bispecific antibodies (amivantamab, cetuximab, panitumumab, necitumumab); PROTAC-tractable kinase with clinical/preclinical degraders."
+  },
+  "cellgemma_source_genes": [
+    "EGFR", "ERBB2", "ERBB3", "MET", "AXL", "PTPN11", "GRB2", "GAB1",
+    "SHC1", "KRAS", "BRAF", "MYC", "CCND1", "DUSP6", "ETV5", "SPRY2",
+    "MKI67", "TOP2A", "BCL2L1", "MCL1", "VIM", "CDH1", "AXIN2", "TXNIP"
+  ],
+  "cellgemma_runs": {
+    "osimertinib": {
+      "perturbation": "osimertinib",
+      "key_down": ["EGFR", "BCL2", "YAP1", "MAPK4"],
+      "key_up": ["MT1E", "MT1F", "HSP90AB1", "VEGFA", "DDIT4", "ATF4", "NFKBIA", "VIM", "EREG", "RPL*", "RPS*"],
+      "audit_hypothesis": "Omits canonical ERK/MAPK transcriptional shutdown (DUSP6, ETV5, SPRY2, CCND1, MKI67) and predicts mesenchymal/angiogenic/ligand stress induction (+VEGFA, +VIM, +EREG, +ATF4, +DDIT4, +MT1E)."
+    },
+    "afatinib": {
+      "perturbation": "afatinib",
+      "key_down": ["EGFR", "MT-CO1", "MT-ND4", "MT-CO2", "MT-ND4L", "MT-CYB", "MT-ND5", "MT-ND1", "MT-CO3", "SCD", "FASN", "SLC2A1", "RPTOR"],
+      "key_up": ["FTH1", "ENO1", "ATF4", "NFKBIA", "VIM", "RPL*", "RPS*"],
+      "audit_hypothesis": "Predicts sweeping mitochondrial respiratory chain (mtDNA) collapse and lipogenesis/mTORC1 downregulation (SCD, FASN, SLC2A1, RPTOR) with ribosomal/stress upregulation (+FTH1, +ATF4, +VIM)."
+    },
+    "amivantamab": {
+      "perturbation": "amivantamab",
+      "key_down": ["EGFR", "MYC", "HMGA1", "NRG1", "BTG2", "MCM4", "CHEK2", "SCD", "FASN", "ITGAV", "RHOA", "NFKB2"],
+      "key_up": ["NPY1R", "MYB", "ETV1", "AURKA", "EGF", "VIM"],
+      "audit_hypothesis": "Captures MYC/MCM4/NRG1 suppression but paradoxically predicts mitotic/ligand surge (+AURKA, +ETV1, +EGF, +VIM)."
+    },
+    "EGFR_CRISPR_KO": {
+      "perturbation": "EGFR CRISPR KO",
+      "key_down": ["EGFR", "MT-ND4", "MT-CO1", "MT-CO3", "MT-ATP6", "MT-ND1", "MT-CYB", "MT-ND3", "MT-ND4L", "EPHA2", "TGFA", "CD47", "NECTIN4", "ETV5", "BCL2", "IRS1"],
+      "key_up": ["FTH1", "HSP90AB1", "CCNB1", "MAD2L1", "NDC80", "KIF23", "KIF20A", "BUB3", "CENPC", "CENPU", "CENPW", "EZH2", "PIK3CA", "DDIT4", "RPL*", "RPS*"],
+      "audit_hypothesis": "Predicts G2/M mitotic cell-cycle surge (+CCNB1, +MAD2L1, +NDC80, +KIF23, +KIF20A, +BUB3, +CENPC, +CENPU, +EZH2) alongside sweeping mtDNA collapse and ETV5 downregulation."
+    },
+    "EGFR_PROTAC_degrader": {
+      "perturbation": "EGFR PROTAC degrader",
+      "key_down": ["EGFR", "MT-CO1", "MT-ND4", "MT-CO3", "MT-ATP6", "MT-CYB", "MT-CO2", "MT-ND1", "MT-ND4L", "FASN", "PHLDA1", "CCND1", "SLC2A1", "RPTOR", "VEGFA", "IRS1", "PTK2", "PIK3CB", "TEAD1"],
+      "key_up": ["MT1E", "MT1G", "MT1H", "MT2A", "MT1F", "MT1X", "MT1HL1", "HSP90AB1", "ATF4", "ATF3", "JUN", "DDIT4", "GADD45B", "VIM", "RPL*", "RPS*"],
+      "audit_hypothesis": "Predicts seven-paralog metallothionein storm (+MT1E/G/H/F/X/MT2A/MT1HL1; 6/7 assayed in GEO) and sweeping mtDNA collapse alongside CCND1/PHLDA1/VEGFA/TEAD1 suppression and ATF4/JUN/VIM stress induction."
+    }
+  }
+}

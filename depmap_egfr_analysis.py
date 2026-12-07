@@ -1,9 +1,12 @@
-"""Reproducible Broad DepMap CRISPR (Chronos) co-dependency audit for EGFR (ENSG00000146648)
-via Open Targets Platform GraphQL v4 + official Broad DepMap 24Q4 Model.csv & somatic mutation calls.
+"""Reproducible DepMap CRISPR (Chronos) co-dependency audit for EGFR (ENSG00000146648)
+using Open Targets Platform 26.09 Chronos gene-effect scores (ingesting DepMap 2026Q1) joined to
+official Broad DepMap 24Q4 Model.csv & somatic mutation annotations.
 
-Audits every cell line's Oncotree histology and EngineeredModel flag so zero engineered derivatives,
-neuroendocrine/SCLC tumors, salivary/NUT carcinomas, embryonal tumors, or sarcomatoid/gliosarcoma
-models leak into epithelial NSCLC, HNSCC, or non-sarcomatous Diffuse Glioma subgroups.
+Audits every cell line's Oncotree histology, EngineeredModel flag, and verified Cellosaurus
+lineage exclusions so engineered derivatives, neuroendocrine/SCLC tumors, mucoepidermoid/thyroid
+squamous carcinomas, salivary/NUT carcinomas, embryonal tumors, misidentified melanoma lines,
+and sarcomatoid/gliosarcoma models do not leak into epithelial NSCLC, HNSCC, or non-sarcomatous
+Diffuse Glioma subgroups.
 """
 
 import csv
@@ -13,6 +16,8 @@ import statistics
 import urllib.request
 from collections import Counter
 from pathlib import Path
+
+from scipy.stats import mannwhitneyu
 
 BASE_DIR = Path(__file__).resolve().parent
 CACHE_DIR = BASE_DIR / ".cache" / "depmap"
@@ -87,6 +92,25 @@ GLIOMA_ALLOWED_SUBTYPES = {
     "Astrocytoma",
     "Anaplastic Astrocytoma",
     "Oligodendroglioma",
+}
+
+# Verified Cellosaurus misclassified / non-epithelial / engineered derivatives excluded from clinical subgroups
+NSCLC_CELLOSAURUS_EXCL = {
+    "ACH-000585": "EPLC-272H (Cellosaurus: lung mucoepidermoid carcinoma)",
+}
+HNSCC_CELLOSAURUS_EXCL = {
+    "ACH-000163": "SW579 (Cellosaurus: thyroid squamous cell carcinoma)",
+    "ACH-002042": "T3M-5 (Cellosaurus: thyroid squamous cell carcinoma)",
+}
+GLIOMA_CELLOSAURUS_EXCL = {
+    "ACH-000676": "LN-464 (Cellosaurus: misidentified probable melanoma)",
+    "ACH-002269": "LNZTA3WT4 (Cellosaurus: engineered TP53/reporter derivative of LNZ308, PT-zboiLS)",
+}
+# Retained Diffuse Glioma lines with historical GBM-vs-astrocytoma annotation nuances (disclosed transparently)
+GBM_ANNOTATION_NUANCES = {
+    "ACH-000200": "NMC-G1 (DepMap Oncotree Glioblastoma; historical astrocytoma/glioma annotation)",
+    "ACH-000760": "LNZ308 (DepMap Oncotree Glioblastoma; p53-null astrocytoma/GBM parental of LNZTA3WT4)",
+    "ACH-000863": "DBTRG-05MG (DepMap Oncotree Glioblastoma; recurrent astrocytoma/GBM annotation)",
 }
 
 # Canonical oncogenic EGFR kinase-domain activating/resistance variants (exons 18-21: G719X, ex19del, ex20ins, S768I, T790M, L858R, L861Q)
@@ -200,6 +224,13 @@ def med_val(vals: list[float]) -> float:
     return round(statistics.median(vals), 4) if vals else 0.0
 
 
+def mwu_two_sided_p(xs: list[float], ys: list[float]) -> str:
+    if len(xs) < 2 or len(ys) < 2:
+        return ""
+    _, pval = mannwhitneyu(xs, ys, alternative="two-sided")
+    return f"{float(pval):.3e}"
+
+
 def main():
     models = load_models()
     egfr_muts, hotspot_egfr = load_egfr_somatic_mutations()
@@ -227,7 +258,7 @@ def main():
 
     all_raw_ids = sorted(raw_scores["EGFR"].keys())
     engineered_ids = sorted(c for c in all_raw_ids if models.get(c, {}).get("EngineeredModel", "").strip())
-    # Exclude ALL engineered derivatives (n=15, incl. Lung HCC-827-GR5 & A549_CRAF_KD)
+    # Exclude ALL DepMap 24Q4 EngineeredModel-flagged derivatives (n=15, incl. Lung HCC-827-GR5 & A549_CRAF_KD)
     excluded_set = set(engineered_ids)
 
     gene_scores = {
@@ -236,7 +267,14 @@ def main():
     }
     egfr = gene_scores["EGFR"]
 
-    # Strict Oncotree histology audit across Lung, Head and Neck, and CNS/Brain
+    # Transparent metadata audit on the 1,193-line non-engineered DepMap panel (OT 26.09 / DepMap 2026Q1 joined to 24Q4 Model.csv)
+    missing_24q4_meta_ids = sorted(c for c in egfr if c not in models)
+    non_cancerous_24q4_ids = sorted(
+        c for c in egfr
+        if c in models and "non-cancer" in (models[c].get("OncotreePrimaryDisease") or "").lower()
+    )
+
+    # Strict Oncotree + Cellosaurus histology audit across Lung, Head and Neck, and CNS/Brain
     nsclc_lines = []
     nsclc_excluded_hist = Counter()
     hnscc_lines = []
@@ -252,17 +290,23 @@ def main():
         sub = m.get("OncotreeSubtype", "")
 
         if lin == "Lung":
-            if prim == "Non-Small Cell Lung Cancer" and sub in NSCLC_ALLOWED_SUBTYPES:
+            if cid in NSCLC_CELLOSAURUS_EXCL:
+                nsclc_excluded_hist[("Cellosaurus_Excl", NSCLC_CELLOSAURUS_EXCL[cid])] += 1
+            elif prim == "Non-Small Cell Lung Cancer" and sub in NSCLC_ALLOWED_SUBTYPES:
                 nsclc_lines.append(cid)
             else:
                 nsclc_excluded_hist[(prim, sub)] += 1
         elif lin == "Head and Neck":
-            if prim == "Head and Neck Squamous Cell Carcinoma":
+            if cid in HNSCC_CELLOSAURUS_EXCL:
+                hnscc_excluded_hist[("Cellosaurus_Excl", HNSCC_CELLOSAURUS_EXCL[cid])] += 1
+            elif prim == "Head and Neck Squamous Cell Carcinoma":
                 hnscc_lines.append(cid)
             else:
                 hnscc_excluded_hist[(prim, sub)] += 1
         elif lin == "CNS/Brain":
-            if prim == "Diffuse Glioma" and sub in GLIOMA_ALLOWED_SUBTYPES:
+            if cid in GLIOMA_CELLOSAURUS_EXCL:
+                cns_excluded_hist[("Cellosaurus_Excl", GLIOMA_CELLOSAURUS_EXCL[cid])] += 1
+            elif prim == "Diffuse Glioma" and sub in GLIOMA_ALLOWED_SUBTYPES:
                 glioma_lines.append(cid)
                 if sub == "Glioblastoma":
                     gbm_lines.append(cid)
@@ -292,29 +336,33 @@ def main():
     glioma_dep = [c for c in glioma_lines if egfr[c] < -0.5]
     gbm_dep = [c for c in gbm_lines if egfr[c] < -0.5]
 
-    print(f"Raw Open Targets DepMap CRISPR lines: {len(all_raw_ids)}")
-    print(f"Excluded EngineeredModel derivatives (n={len(engineered_ids)}): {[(c, cell_meta[c][0], models[c]['EngineeredModel']) for c in engineered_ids if models[c]['OncotreeLineage']=='Lung']} (+ {len(engineered_ids)-2} non-lung)")
-    print(f"Clean Pan-Cancer DepMap panel: N = {len(egfr)} unique non-engineered lines")
-    print(f"Pan-cancer EGFR-dependent (Chronos < -0.5): {len(egfr_dep_pan)}/{len(egfr)} ({100*len(egfr_dep_pan)/len(egfr):.1f}%, med={med_val([egfr[c] for c in egfr_dep_pan]):.3f})")
-    print(f"\nNSCLC pure epithelial (n={len(nsclc_lines)}; excluded non-epithelial/neuroendocrine/sarcomatoid: {dict(nsclc_excluded_hist)}):")
+    print(f"Raw Open Targets 26.09 (DepMap 2026Q1) CRISPR lines: {len(all_raw_ids)}")
+    print(f"Excluded DepMap 24Q4 EngineeredModel derivatives (n={len(engineered_ids)}): {[(c, cell_meta[c][0], models[c]['EngineeredModel']) for c in engineered_ids if models[c]['OncotreeLineage']=='Lung']} (+ {len(engineered_ids)-2} non-lung)")
+    print(f"Non-engineered DepMap panel: N = {len(egfr)} unique lines ({len(missing_24q4_meta_ids)} lacking 24Q4 Model.csv metadata; {len(non_cancerous_24q4_ids)} carrying 24Q4 Non-Cancerous designations)")
+    print(f"Pan-panel EGFR-dependent (Chronos < -0.5): {len(egfr_dep_pan)}/{len(egfr)} ({100*len(egfr_dep_pan)/len(egfr):.1f}%, med={med_val([egfr[c] for c in egfr_dep_pan]):.4f})")
+    print(f"\nNSCLC pure epithelial (n={len(nsclc_lines)}; excluded non-epithelial/neuroendocrine/sarcomatoid/Cellosaurus: {dict(nsclc_excluded_hist)}):")
     print(f"  NSCLC All EGFR-dep:         {len(nsclc_dep)}/{len(nsclc_lines)} ({100*len(nsclc_dep)/len(nsclc_lines):.1f}%)")
-    print(f"  NSCLC EGFR-kinase-mut (n={len(nsclc_egfr_mut)}): EGFR-dep={len(nsclc_mut_dep)}/{len(nsclc_egfr_mut)} ({100*len(nsclc_mut_dep)/len(nsclc_egfr_mut):.1f}%, med={med_val([egfr[c] for c in nsclc_egfr_mut]):.3f})")
+    print(f"  NSCLC EGFR-kinase-mut (n={len(nsclc_egfr_mut)}): EGFR-dep={len(nsclc_mut_dep)}/{len(nsclc_egfr_mut)} ({100*len(nsclc_mut_dep)/len(nsclc_egfr_mut):.1f}%, med={med_val([egfr[c] for c in nsclc_egfr_mut]):.4f})")
     for row in sorted(nsclc_mut_details, key=lambda x: x[4]):
         print(f"    {row}")
-    print(f"  NSCLC EGFR-WT         (n={len(nsclc_egfr_wt)}): EGFR-dep={len(nsclc_wt_dep)}/{len(nsclc_egfr_wt)} ({100*len(nsclc_wt_dep)/len(nsclc_egfr_wt):.1f}%, med={med_val([egfr[c] for c in nsclc_egfr_wt]):.3f})")
+    print(f"  NSCLC EGFR-WT         (n={len(nsclc_egfr_wt)}): EGFR-dep={len(nsclc_wt_dep)}/{len(nsclc_egfr_wt)} ({100*len(nsclc_wt_dep)/len(nsclc_egfr_wt):.1f}%, med={med_val([egfr[c] for c in nsclc_egfr_wt]):.4f})")
     print(f"  NSCLC EGFR-WT EGFR-dep lines (n={len(nsclc_wt_dep)}): {[(c, cell_meta[c][0], models[c]['OncotreeSubtype'], round(egfr[c],3)) for c in sorted(nsclc_wt_dep, key=lambda x: egfr[x])]}")
     print(f"\nHNSCC pure squamous (n={len(hnscc_lines)}; excluded: {dict(hnscc_excluded_hist)}):")
-    print(f"  HNSCC EGFR-dep:             {len(hnscc_dep)}/{len(hnscc_lines)} ({100*len(hnscc_dep)/len(hnscc_lines):.1f}%, med_all={med_val([egfr[c] for c in hnscc_lines]):.3f}, med_dep={med_val([egfr[c] for c in hnscc_dep]):.3f})")
+    print(f"  HNSCC EGFR-dep:             {len(hnscc_dep)}/{len(hnscc_lines)} ({100*len(hnscc_dep)/len(hnscc_lines):.1f}%, med_all={med_val([egfr[c] for c in hnscc_lines]):.4f}, med_dep={med_val([egfr[c] for c in hnscc_dep]):.4f})")
     print(f"\nCNS Diffuse Glioma pure non-sarcomatous (n={len(glioma_lines)}; GBM n={len(gbm_lines)}; excluded: {dict(cns_excluded_hist)}):")
-    print(f"  Diffuse Glioma EGFR-dep:    {len(glioma_dep)}/{len(glioma_lines)} ({100*len(glioma_dep)/len(glioma_lines):.1f}%, med_all={med_val([egfr[c] for c in glioma_lines]):.3f})")
-    print(f"  Glioblastoma   EGFR-dep:    {len(gbm_dep)}/{len(gbm_lines)} ({100*len(gbm_dep)/len(gbm_lines):.1f}%, med_all={med_val([egfr[c] for c in gbm_lines]):.3f})")
+    print(f"  Diffuse Glioma EGFR-dep:    {len(glioma_dep)}/{len(glioma_lines)} ({100*len(glioma_dep)/len(glioma_lines):.1f}%, med_all={med_val([egfr[c] for c in glioma_lines]):.4f})")
+    print(f"  Glioblastoma   EGFR-dep:    {len(gbm_dep)}/{len(gbm_lines)} ({100*len(gbm_dep)/len(gbm_lines):.1f}%, med_all={med_val([egfr[c] for c in gbm_lines]):.4f})")
     print(f"  Glioma EGFR-ECD hotspot mut (n={len(glioma_egfr_mut)}): {[(c, cell_meta[c][0], round(egfr[c],3)) for c in glioma_egfr_mut]}")
 
     # Write audited subgroup manifest to .cache for traceability
     audit_manifest = {
+        "chronos_source": "Open Targets Platform 26.09 (DepMap 2026Q1)",
+        "metadata_source": "Broad DepMap 24Q4 Model.csv & OmicsSomaticMutations.csv",
         "raw_total_lines": len(all_raw_ids),
         "excluded_engineered_n": len(engineered_ids),
-        "clean_pan_cancer_n": len(egfr),
+        "non_engineered_panel_n": len(egfr),
+        "missing_24q4_metadata_n": len(missing_24q4_meta_ids),
+        "non_cancerous_24q4_n": len(non_cancerous_24q4_ids),
         "nsclc_n": len(nsclc_lines),
         "nsclc_egfr_mut_n": len(nsclc_egfr_mut),
         "nsclc_egfr_wt_n": len(nsclc_egfr_wt),
@@ -324,21 +372,32 @@ def main():
         "hnscc_egfr_dep_n": len(hnscc_dep),
         "glioma_n": len(glioma_lines),
         "glioma_egfr_dep_n": len(glioma_dep),
+        "glioma_egfr_median": med_val([egfr[c] for c in glioma_lines]),
         "gbm_n": len(gbm_lines),
         "gbm_egfr_dep_n": len(gbm_dep),
+        "gbm_egfr_median": med_val([egfr[c] for c in gbm_lines]),
         "nsclc_mut_lines": nsclc_mut_details,
+        "pc14_pc9_same_donor_note": "PC-14 (ACH-000030) and PC-9 (ACH-000779) share PatientID PT-nDRyc6 (documented same-donor derivative/synonym); genuinely unscreened canonical mutant lines are HCC4006, NCI-H3255, HCC2935, HCC-2279 (n=4).",
+        "cellosaurus_lineage_exclusions": {
+            "NSCLC": NSCLC_CELLOSAURUS_EXCL,
+            "HNSCC": HNSCC_CELLOSAURUS_EXCL,
+            "Diffuse_Glioma": GLIOMA_CELLOSAURUS_EXCL,
+        },
+        "gbm_annotation_nuances": GBM_ANNOTATION_NUANCES,
         "nsclc_excluded_histologies": {f"{k[0]} / {k[1]}": v for k, v in nsclc_excluded_hist.items()},
         "hnscc_excluded_histologies": {f"{k[0]} / {k[1]}": v for k, v in hnscc_excluded_hist.items()},
         "cns_excluded_histologies": {f"{k[0]} / {k[1]}": v for k, v in cns_excluded_hist.items()},
     }
     (CACHE_DIR / "egfr_depmap_audit_manifest.json").write_text(json.dumps(audit_manifest, indent=2), encoding="utf-8")
 
-    # Compute pan-cancer + lineage-stratified essentiality rates, medians, and Pearson r with EGFR
+    # Compute pan-panel + lineage-stratified essentiality rates, medians, Pearson r with EGFR, and two-sided Mann-Whitney U tests
+    mut_set = set(nsclc_egfr_mut)
     rows = []
-    print(f"\n{'Gene':8s} | {'Pan%':5s} | {'NSall%':6s} {'NSmut%':6s} {'NSwt%':6s} {'NSdep%':6s} | {'HNSCC%':6s} {'HNdep%':6s} | {'Glio%':5s} {'GBM%':5s} | {'rPan':6s} {'rNS':6s} {'rHN':6s}")
+    print(f"\n{'Gene':8s} | {'Pan%':5s} | {'NSall%':6s} {'NSmut%':6s} {'NSwt%':6s} {'NSdep%':6s} | {'HNSCC%':6s} {'HNdep%':6s} | {'Glio%':5s} {'GBM%':5s} | {'rPan':6s} {'rNS':6s} {'rHN':6s} | {'MWU_NS':9s} {'MWU_Pan':9s}")
     for sym in GENES:
         sm = gene_scores[sym]
         v_pan = [sm[c] for c in egfr if c in sm]
+        v_pan_other = [sm[c] for c in egfr if c in sm and c not in mut_set]
         v_pan_dep = [sm[c] for c in egfr_dep_pan if c in sm]
         v_ns_all = [sm[c] for c in nsclc_lines if c in sm]
         v_ns_mut = [sm[c] for c in nsclc_egfr_mut if c in sm]
@@ -360,6 +419,8 @@ def main():
         r_ns = round(pearson([egfr[c] for c in sh_ns], [sm[c] for c in sh_ns]), 4)
         r_hn = round(pearson([egfr[c] for c in sh_hn], [sm[c] for c in sh_hn]), 4)
         r_gl = round(pearson([egfr[c] for c in sh_gl], [sm[c] for c in sh_gl]), 4)
+        p_mwu_ns = mwu_two_sided_p(v_ns_mut, v_ns_wt)
+        p_mwu_pan = mwu_two_sided_p(v_ns_mut, v_pan_other)
 
         row = {
             "gene": sym,
@@ -404,6 +465,8 @@ def main():
             "r_with_egfr_nsclc": r_ns,
             "r_with_egfr_hnscc": r_hn,
             "r_with_egfr_glioma": r_gl,
+            "mwu_p_mut_vs_wt_nsclc": p_mwu_ns,
+            "mwu_p_mut_vs_pan_other": p_mwu_pan,
         }
         rows.append(row)
         print(
@@ -411,7 +474,7 @@ def main():
             f"{row['nsclc_all_pct_ess']:6.1f} {row['nsclc_egfr_mut_pct_ess']:6.1f} {row['nsclc_egfr_wt_pct_ess']:6.1f} {row['nsclc_egfr_dep_pct_ess']:6.1f} | "
             f"{row['hnscc_all_pct_ess']:6.1f} {row['hnscc_egfr_dep_pct_ess']:6.1f} | "
             f"{row['glioma_all_pct_ess']:5.1f} {row['gbm_all_pct_ess']:5.1f} | "
-            f"{r_pan:+6.3f} {r_ns:+6.3f} {r_hn:+6.3f}"
+            f"{r_pan:+6.3f} {r_ns:+6.3f} {r_hn:+6.3f} | {p_mwu_ns:>9s} {p_mwu_pan:>9s}"
         )
 
     out_csv = BASE_DIR / "depmap_egfr_codependencies.csv"
