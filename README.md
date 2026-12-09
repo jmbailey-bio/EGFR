@@ -1,5 +1,7 @@
 # EGFR Translational Pharmacology (`ENSG00000146648`, UniProt `P00533`)
 
+Not yet passed internal AI review.
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Oncogenic `EGFR` Across NSCLC, HNSCC, and Glioma: Multi-Cohort Transcriptomic Benchmarking, Orthogonal MARIPOSA vs. Osimertinib FAERS Pharmacovigilance, and 1.11–2.84 Å Structure-Guided C797S-Overcoming PROTAC Blueprints**
